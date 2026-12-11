@@ -1,0 +1,26 @@
+{
+  "drive": {
+    "type": "talonfx",
+    "id": 13,
+    "canbus": null
+  },
+  "angle": {
+    "type": "talonfx",
+    "id": 23,
+    "canbus": null
+  },
+  "encoder": {
+    "type": "cancoder",
+    "id": 3,
+    "canbus": null
+  },
+  "inverted": {
+    "drive": false,
+    "angle": false
+  },
+  "absoluteEncoderOffset": 62.84,
+  "location": {
+    "front": -10.882,
+    "left": 10.882
+  }
+}

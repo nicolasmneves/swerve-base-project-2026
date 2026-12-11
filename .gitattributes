@@ -1,0 +1,11 @@
+# Finais de linha: o gradlew precisa de LF para rodar no Linux.
+* text=auto
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
+
+# Ao juntar branches de mecanismos, estes arquivos só GANHAM linhas (um campo e uns botões no
+# RobotContainer, uma chamada no Robot). "union" faz o Git manter as linhas dos DOIS lados sem
+# marcar conflito. Depois do merge, compile: se algo ficou duplicado, o compilador avisa.
+src/main/java/frc/robot/RobotContainer.java merge=union
+src/main/java/frc/robot/Robot.java merge=union
