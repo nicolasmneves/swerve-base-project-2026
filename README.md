@@ -1,19 +1,27 @@
-# frc-2026-padrao — branch `intake`
+# frc-2026-padrao — branch `shooter`
 
-Código padrão para **roboRIO** (WPILib 2026, Command-Based). Base + **intake de rolete com sensor**.
+Código padrão para **roboRIO** (WPILib 2026, Command-Based). Base + **shooter de volante (flywheel)**.
 
-## Intake (`subsystems/IntakeSubsystem.java`, `constants/IntakeConstants.java`)
+## Shooter (`subsystems/ShooterSubsystem.java`, `constants/ShooterConstants.java`)
 
-Rolete em **tensão** (sem PID), com sensor de peça (beam break) na DIO 0. Padrão: 1 NEO 550 (SPARK MAX, ID 12), 3:1, limite de 30 A.
+YAMS `FlyWheel` com controle de **velocidade**: `SimpleMotorFeedforward` (kV) + PID. Padrão: 2 NEOs (SPARK MAX, ID 13), 1:1, rodas de 4".
 
-- `collect()`: puxa até o sensor ver a peça e **termina**.
-- `eject()`: cospe enquanto segurar.
-- `feed()`: empurra a peça para fora (para o shooter) e termina `FEED_EXTRA_TIME` depois que ela sai.
-- `hasPiece` (Trigger) / `hasPiece()`: tem peça?
-- Comando padrão: parado.
-- **Botões (Teleop):** RB = coletar, LT = cuspir. O controle **vibra** quando pega uma peça.
-- **Simulação:** o sensor é falso: a "peça" entra depois de `SIM_TIME_TO_GRAB` coletando e sai depois de `SIM_TIME_TO_RELEASE` alimentando.
-- `SENSOR_VALUE_WITH_PIECE`: troque se o seu sensor der `true` com peça.
+⚠️ Unidades: kV em volts por **rotação por segundo** do volante (`12 / (5676/60)` para NEO 1:1).
+
+- `spin(rpm)`: gira e **fica** girando.
+- `spinUp(rpm)`: acelera e **termina** quando chega (use antes de alimentar a peça).
+- `atSpeed(rpm)`, `getRpm()`.
+- Comando padrão: desligado, sem frear (o volante para sozinho).
+- **Botões (Teleop):** RT = `SHOT_RPM` (3500), X = `CLOSE_SHOT_RPM` (2000), enquanto segurar.
+
+**Com a branch intake junto**, o tiro completo fica:
+
+```java
+shooter.spinUp(SHOT_RPM)
+    .andThen(intake.feed().deadlineFor(shooter.spin(SHOT_RPM)))
+```
+
+Para o PathPlanner: `NamedCommands.registerCommand("shoot", ...)` com esse comando, antes do `buildAutoChooser()`.
 
 ## O que tem em TODAS as branches (base)
 
