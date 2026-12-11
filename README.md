@@ -1,19 +1,19 @@
-# frc-2026-padrao — branch `arm`
+# frc-2026-padrao — branch `elevator`
 
-Código padrão para **roboRIO** (WPILib 2026, Command-Based). Base + **braço (pivot)**.
+Código padrão para **roboRIO** (WPILib 2026, Command-Based). Base + **elevador**.
 
-## Braço (`subsystems/ArmSubsystem.java`, `constants/ArmConstants.java`)
+## Elevador (`subsystems/ElevatorSubsystem.java`, `constants/ElevatorConstants.java`)
 
-YAMS `Arm`: PID + perfil exponencial (roda no roboRIO) + `ArmFeedforward` (kG compensa a gravidade conforme o ângulo) + soft limits + física simulada. Padrão: 1 NEO (SPARK MAX, ID 11), 100:1, braço de 0,5 m e 3 kg, de -30° a 110°. **0° = horizontal**, 90° = em pé.
+YAMS `Elevator`: PID + perfil exponencial (roda no roboRIO) + `ElevatorFeedforward` + soft limits + física simulada. Padrão: 2 NEOs (SPARK MAX, ID 10), 10:1, tambor de 1", carro de 6 kg, 0 a 1,2 m.
 
-⚠️ Unidades: o PID do braço é em **rotações** (`KP = 8 V/rad × 2π`). O feedforward é em radianos.
-
-- `holdAngle(ângulo)`: vai e **fica** (botões).
-- `goToAngle(ângulo)`: vai e **termina** ao chegar.
-- `atAngle(ângulo)`, `getAngle()`.
-- Comando padrão: volta para `STOWED_ANGLE` (90°).
-- **Botões (Teleop):** direcional cima = guardado (90°), baixo = coleta (-25°), direita = pontuar (40°).
-- **SysId (Test):** direcional cima/direita = sobe, baixo/esquerda = desce; **RB** leva para baixo antes.
+- `holdHeight(altura)`: vai e **fica** (botões).
+- `goToHeight(altura)`: vai e **termina** ao chegar (autônomo / sequências).
+- `atHeight(altura)`, `getHeight()`.
+- Comando padrão: volta para `LOW_HEIGHT`.
+- **Botões (Teleop):** Y = `HIGH_HEIGHT`, B = `MID_HEIGHT`, A = `LOW_HEIGHT`.
+- **SysId (Test):** Y/B = sobe (quasistatic/dynamic), A/X = desce; **LB** leva para cima antes de testar a descida.
+- `PROFILE_VOLTAGE` controla a velocidade do perfil (menos volts = mais suave).
+- Trocar para Kraken: `SparkWrapper`/`SparkMax` → `TalonFXWrapper`/`TalonFX` e `DCMotor.getNEO` → `DCMotor.getKrakenX60`.
 
 ## O que tem em TODAS as branches (base)
 

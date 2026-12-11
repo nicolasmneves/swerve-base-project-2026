@@ -1,21 +1,21 @@
 package frc.robot.subsystems;
 
 import static edu.wpi.first.units.Units.Amps;
-import static frc.robot.constants.ArmConstants.*;
+import static frc.robot.constants.ElevatorConstants.*;
 
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.SparkMax;
-import edu.wpi.first.math.controller.ArmFeedforward;
+import edu.wpi.first.math.controller.ElevatorFeedforward;
 import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.units.measure.Angle;
+import edu.wpi.first.units.measure.Distance;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.util.YamsSysId;
 import yams.gearing.GearBox;
 import yams.gearing.MechanismGearing;
-import yams.mechanisms.config.ArmConfig;
-import yams.mechanisms.positional.Arm;
+import yams.mechanisms.config.ElevatorConfig;
+import yams.mechanisms.positional.Elevator;
 import yams.motorcontrollers.SmartMotorController;
 import yams.motorcontrollers.SmartMotorControllerConfig;
 import yams.motorcontrollers.SmartMotorControllerConfig.ControlMode;
@@ -24,13 +24,13 @@ import yams.motorcontrollers.SmartMotorControllerConfig.TelemetryVerbosity;
 import yams.motorcontrollers.local.SparkWrapper;
 
 /**
- * Braço (pivot) com YAMS. 0° = horizontal, 90° = em pé. Feedforward de braço (kG * cos θ): segura o
- * peso em qualquer ângulo. Os valores ficam em ArmConstants.
+ * Elevador com YAMS: PID + perfil exponencial + feedforward + soft limits + simulação física, tudo a
+ * partir de UMA configuração. Os valores ficam em ElevatorConstants.
  *
  * <p>Trocar de motor: troque o SparkWrapper/SparkMax por TalonFXWrapper/TalonFX (Kraken) e o
  * DCMotor.getNEO por DCMotor.getKrakenX60. O resto continua igual.
  */
-public class ArmSubsystem extends SubsystemBase {
+public class ElevatorSubsystem extends SubsystemBase {
 
   private final SmartMotorController motor =
       new SparkWrapper(
@@ -39,50 +39,53 @@ public class ArmSubsystem extends SubsystemBase {
           new SmartMotorControllerConfig(this)
               .withControlMode(ControlMode.CLOSED_LOOP)
               .withGearing(new MechanismGearing(GearBox.fromReductionStages(GEAR_RATIO)))
-              .withMomentOfInertia(ARM_LENGTH, ARM_MASS) // braço gira: precisa da inércia
+              .withMechanismCircumference(DRUM_CIRCUMFERENCE)
               .withClosedLoopController(KP, 0, KD)
-              .withExponentialProfile(PROFILE_VOLTAGE, MAX_VELOCITY, MAX_ACCELERATION)
-              .withFeedforward(new ArmFeedforward(KS, KG, KV, KA))
-              .withSoftLimits(MIN_ANGLE, MAX_ANGLE)
-              .withStartingPosition(STOWED_ANGLE) // onde o braço está ao ligar o robô
+              .withExponentialProfile(PROFILE_VOLTAGE, DCMotor.getNEO(MOTOR_COUNT), CARRIAGE_MASS, DRUM_RADIUS)
+              .withFeedforward(new ElevatorFeedforward(KS, KG, KV, KA))
+              .withSoftLimits(MIN_HEIGHT, MAX_HEIGHT)
+              .withStartingPosition(LOW_HEIGHT)
               .withIdleMode(MotorMode.BRAKE)
               .withStatorCurrentLimit(Amps.of(CURRENT_LIMIT))
-              .withTelemetry("ArmMotor", TelemetryVerbosity.HIGH));
+              .withTelemetry("ElevatorMotor", TelemetryVerbosity.HIGH));
 
-  private final Arm arm =
-      new Arm(
-          new ArmConfig()
-              .withLength(ARM_LENGTH)
-              .withHardLimits(MIN_ANGLE, MAX_ANGLE) // obrigatório no YAMS
-              .withTelemetry("Arm", TelemetryVerbosity.HIGH),
+  private final Elevator elevator =
+      new Elevator(
+          new ElevatorConfig()
+              .withCarriageWeight(CARRIAGE_MASS)
+              .withHardLimits(MIN_HEIGHT, MAX_HEIGHT)
+              .withTelemetry("Elevator", TelemetryVerbosity.HIGH),
           motor);
 
   private final YamsSysId sysId =
       new YamsSysId(
-          motor, this, "arm", new SysIdRoutine.Config(SYSID_RAMP_RATE, SYSID_STEP_VOLTAGE, SYSID_TIMEOUT));
+          motor,
+          this,
+          "elevator",
+          new SysIdRoutine.Config(SYSID_RAMP_RATE, SYSID_STEP_VOLTAGE, SYSID_TIMEOUT));
 
-  public ArmSubsystem() {
-    // Sem nenhum comando usando o braço, ele volta para a posição guardada.
-    setDefaultCommand(holdAngle(STOWED_ANGLE));
+  public ElevatorSubsystem() {
+    // Sem nenhum comando usando o elevador, ele volta para baixo e fica segurando.
+    setDefaultCommand(holdHeight(LOW_HEIGHT));
   }
 
-  /** Vai para o ângulo e FICA lá segurando (não termina sozinho: use em botões/whileTrue). */
-  public Command holdAngle(Angle angle) {
-    return arm.setAngle(angle);
+  /** Vai para a altura e FICA lá segurando (não termina sozinho: use em botões/whileTrue). */
+  public Command holdHeight(Distance height) {
+    return elevator.setHeight(height);
   }
 
-  /** Vai para o ângulo e TERMINA quando chegar (use em sequências/autônomo). */
-  public Command goToAngle(Angle angle) {
-    return arm.runTo(angle, TOLERANCE);
+  /** Vai para a altura e TERMINA quando chegar (use em sequências/autônomo). */
+  public Command goToHeight(Distance height) {
+    return elevator.runTo(height, TOLERANCE);
   }
 
-  public Angle getAngle() {
-    return arm.getAngle();
+  public Distance getHeight() {
+    return elevator.getHeight();
   }
 
-  /** Está dentro da tolerância desse ângulo? */
-  public boolean atAngle(Angle angle) {
-    return getAngle().isNear(angle, TOLERANCE);
+  /** Está dentro da tolerância dessa altura? */
+  public boolean atHeight(Distance height) {
+    return getHeight().isNear(height, TOLERANCE);
   }
 
   /** SysId quase-estático (tensão subindo devagar). Segure o botão; solte para parar. */
@@ -97,11 +100,11 @@ public class ArmSubsystem extends SubsystemBase {
 
   @Override
   public void periodic() {
-    arm.updateTelemetry();
+    elevator.updateTelemetry();
   }
 
   @Override
   public void simulationPeriodic() {
-    arm.simIterate();
+    elevator.simIterate();
   }
 }

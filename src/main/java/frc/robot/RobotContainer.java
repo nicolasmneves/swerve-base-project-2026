@@ -1,9 +1,9 @@
 package frc.robot;
 
 import static frc.robot.constants.Constants.OperatorConstants.*;
-import static frc.robot.constants.ArmConstants.INTAKE_ANGLE;
-import static frc.robot.constants.ArmConstants.SCORE_ANGLE;
-import static frc.robot.constants.ArmConstants.STOWED_ANGLE;
+import static frc.robot.constants.ElevatorConstants.HIGH_HEIGHT;
+import static frc.robot.constants.ElevatorConstants.LOW_HEIGHT;
+import static frc.robot.constants.ElevatorConstants.MID_HEIGHT;
 
 import com.pathplanner.lib.auto.AutoBuilder;
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
@@ -13,7 +13,7 @@ import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
-import frc.robot.subsystems.ArmSubsystem;
+import frc.robot.subsystems.ElevatorSubsystem;
 import frc.robot.subsystems.SwerveSubsystem;
 import frc.robot.subsystems.VisionSubsystem;
 import swervelib.SwerveInputStream;
@@ -28,7 +28,7 @@ public class RobotContainer {
   // A ORDEM importa: o periodic() roda na ordem de criação (swerve -> visão -> mecanismos).
   public final SwerveSubsystem drivebase = new SwerveSubsystem();
   public final VisionSubsystem vision = new VisionSubsystem(drivebase);
-  public final ArmSubsystem arm = new ArmSubsystem();
+  public final ElevatorSubsystem elevator = new ElevatorSubsystem();
 
   public final CommandXboxController driverController =
       new CommandXboxController(DRIVER_CONTROLLER_PORT);
@@ -55,7 +55,7 @@ public class RobotContainer {
    * <p>Os botões dos mecanismos usam ".and(teleop)" e os do SysId ".and(test)": assim o mesmo botão
    * pode ter uma função no Teleop e outra no modo Test, sem brigar.
    *
-   * <p>Braço: direcional cima = guardado, baixo = coleta, direita = pontuar.
+   * <p>Elevador: Y = alto, B = meio, A = baixo.
    */
   private void configureBindings() {
     // Analógicos -> velocidades (deadband, escala e lado da aliança já tratados).
@@ -84,20 +84,20 @@ public class RobotContainer {
     driverController.start().onTrue(drivebase.zeroGyro());
 
     // ---- Subsystems: ligue os botões deles aqui (".and(teleop)") ----
-    // Braço: direcional cima = guardado, baixo = coleta, direita = pontuar
-    driverController.povUp().and(teleop).onTrue(arm.holdAngle(STOWED_ANGLE));
-    driverController.povDown().and(teleop).onTrue(arm.holdAngle(INTAKE_ANGLE));
-    driverController.povRight().and(teleop).onTrue(arm.holdAngle(SCORE_ANGLE));
+    // Elevador: Y = alto, B = meio, A = baixo (fica lá até apertar outro)
+    driverController.y().and(teleop).onTrue(elevator.holdHeight(HIGH_HEIGHT));
+    driverController.b().and(teleop).onTrue(elevator.holdHeight(MID_HEIGHT));
+    driverController.a().and(teleop).onTrue(elevator.holdHeight(LOW_HEIGHT));
 
     // ---- SysId: só no modo Test (".and(test)") ----
-    // SysId do braço (modo Test), no DIRECIONAL. SEGURE cada botão até o teste parar sozinho:
-    // cima = quase-estático subindo, direita = dinâmico subindo (antes, segure RB para levar à
-    // COLETA); baixo = quase-estático descendo, esquerda = dinâmico descendo (comece GUARDADO).
-    driverController.rightBumper().and(test).whileTrue(arm.holdAngle(INTAKE_ANGLE));
-    driverController.povUp().and(test).whileTrue(arm.sysIdQuasistatic(Direction.kForward));
-    driverController.povRight().and(test).whileTrue(arm.sysIdDynamic(Direction.kForward));
-    driverController.povDown().and(test).whileTrue(arm.sysIdQuasistatic(Direction.kReverse));
-    driverController.povLeft().and(test).whileTrue(arm.sysIdDynamic(Direction.kReverse));
+    // SysId do elevador (modo Test). SEGURE cada botão até o teste parar sozinho:
+    // Y = quase-estático subindo, B = dinâmico subindo (comece com o elevador EMBAIXO);
+    // A = quase-estático descendo, X = dinâmico descendo (antes, segure LB para levar ao ALTO).
+    driverController.leftBumper().and(test).whileTrue(elevator.holdHeight(HIGH_HEIGHT));
+    driverController.y().and(test).whileTrue(elevator.sysIdQuasistatic(Direction.kForward));
+    driverController.b().and(test).whileTrue(elevator.sysIdDynamic(Direction.kForward));
+    driverController.a().and(test).whileTrue(elevator.sysIdQuasistatic(Direction.kReverse));
+    driverController.x().and(test).whileTrue(elevator.sysIdDynamic(Direction.kReverse));
   }
 
   /** O autônomo escolhido no dashboard. */
