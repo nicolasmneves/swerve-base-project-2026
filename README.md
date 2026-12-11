@@ -1,19 +1,19 @@
-# frc-2026-padrao — branch `elevator`
+# frc-2026-padrao — branch `intake`
 
-Código padrão para **roboRIO** (WPILib 2026, Command-Based). Base + **elevador**.
+Código padrão para **roboRIO** (WPILib 2026, Command-Based). Base + **intake de rolete com sensor**.
 
-## Elevador (`subsystems/ElevatorSubsystem.java`, `constants/ElevatorConstants.java`)
+## Intake (`subsystems/IntakeSubsystem.java`, `constants/IntakeConstants.java`)
 
-YAMS `Elevator`: PID + perfil exponencial (roda no roboRIO) + `ElevatorFeedforward` + soft limits + física simulada. Padrão: 2 NEOs (SPARK MAX, ID 10), 10:1, tambor de 1", carro de 6 kg, 0 a 1,2 m.
+Rolete em **tensão** (sem PID), com sensor de peça (beam break) na DIO 0. Padrão: 1 NEO 550 (SPARK MAX, ID 12), 3:1, limite de 30 A.
 
-- `holdHeight(altura)`: vai e **fica** (botões).
-- `goToHeight(altura)`: vai e **termina** ao chegar (autônomo / sequências).
-- `atHeight(altura)`, `getHeight()`.
-- Comando padrão: volta para `LOW_HEIGHT`.
-- **Botões (Teleop):** Y = `HIGH_HEIGHT`, B = `MID_HEIGHT`, A = `LOW_HEIGHT`.
-- **SysId (Test):** Y/B = sobe (quasistatic/dynamic), A/X = desce; **LB** leva para cima antes de testar a descida.
-- `PROFILE_VOLTAGE` controla a velocidade do perfil (menos volts = mais suave).
-- Trocar para Kraken: `SparkWrapper`/`SparkMax` → `TalonFXWrapper`/`TalonFX` e `DCMotor.getNEO` → `DCMotor.getKrakenX60`.
+- `collect()`: puxa até o sensor ver a peça e **termina**.
+- `eject()`: cospe enquanto segurar.
+- `feed()`: empurra a peça para fora (para o shooter) e termina `FEED_EXTRA_TIME` depois que ela sai.
+- `hasPiece` (Trigger) / `hasPiece()`: tem peça?
+- Comando padrão: parado.
+- **Botões (Teleop):** RB = coletar, LT = cuspir. O controle **vibra** quando pega uma peça.
+- **Simulação:** o sensor é falso: a "peça" entra depois de `SIM_TIME_TO_GRAB` coletando e sai depois de `SIM_TIME_TO_RELEASE` alimentando.
+- `SENSOR_VALUE_WITH_PIECE`: troque se o seu sensor der `true` com peça.
 
 ## O que tem em TODAS as branches (base)
 

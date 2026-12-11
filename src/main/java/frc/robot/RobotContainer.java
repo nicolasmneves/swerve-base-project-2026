@@ -1,9 +1,6 @@
 package frc.robot;
 
 import static frc.robot.constants.Constants.OperatorConstants.*;
-import static frc.robot.constants.ElevatorConstants.HIGH_HEIGHT;
-import static frc.robot.constants.ElevatorConstants.LOW_HEIGHT;
-import static frc.robot.constants.ElevatorConstants.MID_HEIGHT;
 
 import com.pathplanner.lib.auto.AutoBuilder;
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
@@ -12,10 +9,10 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
-import frc.robot.subsystems.ElevatorSubsystem;
+import frc.robot.subsystems.IntakeSubsystem;
 import frc.robot.subsystems.SwerveSubsystem;
 import frc.robot.subsystems.VisionSubsystem;
+import frc.robot.util.ControllerUtil;
 import swervelib.SwerveInputStream;
 
 /**
@@ -28,7 +25,7 @@ public class RobotContainer {
   // A ORDEM importa: o periodic() roda na ordem de criação (swerve -> visão -> mecanismos).
   public final SwerveSubsystem drivebase = new SwerveSubsystem();
   public final VisionSubsystem vision = new VisionSubsystem(drivebase);
-  public final ElevatorSubsystem elevator = new ElevatorSubsystem();
+  public final IntakeSubsystem intake = new IntakeSubsystem();
 
   public final CommandXboxController driverController =
       new CommandXboxController(DRIVER_CONTROLLER_PORT);
@@ -55,7 +52,7 @@ public class RobotContainer {
    * <p>Os botões dos mecanismos usam ".and(teleop)" e os do SysId ".and(test)": assim o mesmo botão
    * pode ter uma função no Teleop e outra no modo Test, sem brigar.
    *
-   * <p>Elevador: Y = alto, B = meio, A = baixo.
+   * <p>Intake: RB = coletar, LT = ejetar. O controle vibra quando pega a peça.
    */
   private void configureBindings() {
     // Analógicos -> velocidades (deadband, escala e lado da aliança já tratados).
@@ -84,20 +81,13 @@ public class RobotContainer {
     driverController.start().onTrue(drivebase.zeroGyro());
 
     // ---- Subsystems: ligue os botões deles aqui (".and(teleop)") ----
-    // Elevador: Y = alto, B = meio, A = baixo (fica lá até apertar outro)
-    driverController.y().and(teleop).onTrue(elevator.holdHeight(HIGH_HEIGHT));
-    driverController.b().and(teleop).onTrue(elevator.holdHeight(MID_HEIGHT));
-    driverController.a().and(teleop).onTrue(elevator.holdHeight(LOW_HEIGHT));
+    // Intake: RB = coleta até ver a peça (soltar o botão cancela), LT = ejeta enquanto segurar.
+    // Quando a peça entra, o controle vibra meio segundo para o piloto saber.
+    driverController.rightBumper().and(teleop).whileTrue(intake.collect());
+    driverController.leftTrigger().and(teleop).whileTrue(intake.eject());
+    intake.hasPiece.onTrue(ControllerUtil.rumble(driverController.getHID(), 0.5));
 
     // ---- SysId: só no modo Test (".and(test)") ----
-    // SysId do elevador (modo Test). SEGURE cada botão até o teste parar sozinho:
-    // Y = quase-estático subindo, B = dinâmico subindo (comece com o elevador EMBAIXO);
-    // A = quase-estático descendo, X = dinâmico descendo (antes, segure LB para levar ao ALTO).
-    driverController.leftBumper().and(test).whileTrue(elevator.holdHeight(HIGH_HEIGHT));
-    driverController.y().and(test).whileTrue(elevator.sysIdQuasistatic(Direction.kForward));
-    driverController.b().and(test).whileTrue(elevator.sysIdDynamic(Direction.kForward));
-    driverController.a().and(test).whileTrue(elevator.sysIdQuasistatic(Direction.kReverse));
-    driverController.x().and(test).whileTrue(elevator.sysIdDynamic(Direction.kReverse));
   }
 
   /** O autônomo escolhido no dashboard. */
