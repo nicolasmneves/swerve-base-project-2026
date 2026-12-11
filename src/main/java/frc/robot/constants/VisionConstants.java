@@ -28,13 +28,12 @@ public final class VisionConstants {
             Inches.of(12), Inches.of(0), Inches.of(10),
             new Rotation3d(Degrees.of(0), Degrees.of(-20), Degrees.of(0))),
         CameraModel.LIMELIGHT_3G),
-        
     BACK(
         "limelight-back",
         new Pose3d(
             Inches.of(-12), Inches.of(0), Inches.of(10),
             new Rotation3d(Degrees.of(0), Degrees.of(-20), Degrees.of(180))),
-        CameraModel.LIMELIGHT_3);
+        CameraModel.LIMELIGHT_3A);
 
     public final String name;
     /** Onde a câmera fica no robô (do centro do robô para a câmera). */
@@ -42,7 +41,7 @@ public final class VisionConstants {
     /** Só usado na simulação: a resolução e o campo de visão da câmera. */
     public final CameraModel model;
 
-    Camera(String name, Pose3d robotToCamera, CameraModel model) { 
+    Camera(String name, Pose3d robotToCamera, CameraModel model) {
       this.name = name;
       this.robotToCamera = robotToCamera;
       this.model = model;
@@ -52,7 +51,8 @@ public final class VisionConstants {
   /** Resolução e campo de visão de cada modelo (para a simulação "enxergar" igual à câmera). */
   public enum CameraModel {
     LIMELIGHT_3G(1280, 800, 86, 54),
-    LIMELIGHT_3(1280, 800, 82, 53);
+    LIMELIGHT_3A(640, 480, 80, 56),
+    LIMELIGHT_4(1280, 800, 82, 53);
 
     public final double width;
     public final double height;

@@ -1,6 +1,9 @@
 package frc.robot;
 
 import static frc.robot.constants.Constants.OperatorConstants.*;
+import static frc.robot.constants.ArmConstants.INTAKE_ANGLE;
+import static frc.robot.constants.ArmConstants.SCORE_ANGLE;
+import static frc.robot.constants.ArmConstants.STOWED_ANGLE;
 
 import com.pathplanner.lib.auto.AutoBuilder;
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
@@ -9,6 +12,8 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
+import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
+import frc.robot.subsystems.ArmSubsystem;
 import frc.robot.subsystems.SwerveSubsystem;
 import frc.robot.subsystems.VisionSubsystem;
 import swervelib.SwerveInputStream;
@@ -23,6 +28,7 @@ public class RobotContainer {
   // A ORDEM importa: o periodic() roda na ordem de criação (swerve -> visão -> mecanismos).
   public final SwerveSubsystem drivebase = new SwerveSubsystem();
   public final VisionSubsystem vision = new VisionSubsystem(drivebase);
+  public final ArmSubsystem arm = new ArmSubsystem();
 
   public final CommandXboxController driverController =
       new CommandXboxController(DRIVER_CONTROLLER_PORT);
@@ -30,7 +36,7 @@ public class RobotContainer {
   /** Botões normais só valem no Teleop; os do SysId só no modo Test da Driver Station. */
   private final Trigger teleop = RobotModeTriggers.teleop();
 
-  // private final Trigger test = RobotModeTriggers.test();
+  private final Trigger test = RobotModeTriggers.test();
 
   private final SendableChooser<Command> autoChooser;
 
@@ -48,6 +54,8 @@ public class RobotContainer {
    *
    * <p>Os botões dos mecanismos usam ".and(teleop)" e os do SysId ".and(test)": assim o mesmo botão
    * pode ter uma função no Teleop e outra no modo Test, sem brigar.
+   *
+   * <p>Braço: direcional cima = guardado, baixo = coleta, direita = pontuar.
    */
   private void configureBindings() {
     // Analógicos -> velocidades (deadband, escala e lado da aliança já tratados).
@@ -76,8 +84,20 @@ public class RobotContainer {
     driverController.start().onTrue(drivebase.zeroGyro());
 
     // ---- Subsystems: ligue os botões deles aqui (".and(teleop)") ----
+    // Braço: direcional cima = guardado, baixo = coleta, direita = pontuar
+    driverController.povUp().and(teleop).onTrue(arm.holdAngle(STOWED_ANGLE));
+    driverController.povDown().and(teleop).onTrue(arm.holdAngle(INTAKE_ANGLE));
+    driverController.povRight().and(teleop).onTrue(arm.holdAngle(SCORE_ANGLE));
 
     // ---- SysId: só no modo Test (".and(test)") ----
+    // SysId do braço (modo Test), no DIRECIONAL. SEGURE cada botão até o teste parar sozinho:
+    // cima = quase-estático subindo, direita = dinâmico subindo (antes, segure RB para levar à
+    // COLETA); baixo = quase-estático descendo, esquerda = dinâmico descendo (comece GUARDADO).
+    driverController.rightBumper().and(test).whileTrue(arm.holdAngle(INTAKE_ANGLE));
+    driverController.povUp().and(test).whileTrue(arm.sysIdQuasistatic(Direction.kForward));
+    driverController.povRight().and(test).whileTrue(arm.sysIdDynamic(Direction.kForward));
+    driverController.povDown().and(test).whileTrue(arm.sysIdQuasistatic(Direction.kReverse));
+    driverController.povLeft().and(test).whileTrue(arm.sysIdDynamic(Direction.kReverse));
   }
 
   /** O autônomo escolhido no dashboard. */
